@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check-list pré-thérapeutique en dermatologie</title>
+<style>
+  :root {
+    --ink: #1d2a33;
+    --muted: #5d6b75;
+    --line: #dde3e7;
+    --bg: #f4f6f7;
+    --card: #ffffff;
+    --accent: #0f6e74;
+    --accent-soft: #e3f1f1;
+    --alert: #b4372f;
+    --alert-soft: #fbeceb;
+    --done: #2f7d4f;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  header.top {
+    background: var(--ink);
+    color: #fff;
+    padding: 14px 22px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  header.top h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+  header.top .meta { font-size: 12px; opacity: .7; }
+  .disclaimer {
+    background: #fff6dd;
+    border-bottom: 1px solid #ecd9a0;
+    padding: 8px 22px;
+    font-size: 13px;
+    color: #6b5410;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 20px;
+    padding: 20px 22px 60px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  aside {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 14px 6px;
+  }
+  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 0 10px; }
+  .groupe { margin-bottom: 14px; }
+  .groupe-nom { font-size: 12px; font-weight: 600; color: var(--accent); margin: 0 0 4px; text-transform: uppercase; letter-spacing: .4px; }
+  .trt {
+    display: flex; gap: 8px; align-items: flex-start;
+    padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 14px;
+  }
+  .trt:hover { background: var(--bg); }
+  .trt input { margin-top: 3px; accent-color: var(--accent); }
+  .trt.on { background: var(--accent-soft); font-weight: 500; }
+
+  main { min-width: 0; }
+  .toolbar {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--bg);
+    padding: 0 0 12px;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  .progress { flex: 1 1 220px; min-width: 200px; }
+  .progress .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .progress .bar span { display: block; height: 100%; background: var(--done); width: 0; transition: width .2s; }
+  .progress .label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  button {
+    font: inherit; font-size: 14px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 7px 12px; border-radius: 7px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { filter: brightness(1.08); }
+  label.toggle { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+
+  .empty {
+    background: var(--card); border: 1px dashed var(--line); border-radius: var(--radius);
+    padding: 40px; text-align: center; color: var(--muted);
+  }
+  .section {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    margin-bottom: 16px; overflow: hidden;
+  }
+  .section > header {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 12px 16px; border-bottom: 1px solid var(--line); cursor: pointer;
+  }
+  .section > header h3 { margin: 0; font-size: 16px; }
+  .section.socle > header { background: var(--accent-soft); }
+  .section .count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .section .count.complete { color: var(--done); font-weight: 600; }
+  .section.collapsed .body { display: none; }
+  .body { padding: 6px 16px 12px; }
+  .cat { margin-top: 10px; }
+  .cat-label { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 600; margin: 6px 0 2px; }
+  .item {
+    display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: start;
+    padding: 6px 6px 6px 8px; border-radius: 6px; border-left: 3px solid transparent;
+  }
+  .item:hover { background: var(--bg); }
+  .item.alerte { border-left-color: var(--alert); background: var(--alert-soft); }
+  .item input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--done); cursor: pointer; }
+  .item .txt { cursor: pointer; }
+  .item .note { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .item .tag-bio { font-size: 11px; color: var(--accent); margin-left: 6px; }
+  .item.done .txt { color: var(--muted); text-decoration: line-through; text-decoration-color: #9aa5ad; }
+  .item.na { opacity: .45; }
+  .item.na .txt { text-decoration: line-through; }
+  .na-btn { font-size: 11px; padding: 2px 7px; color: var(--muted); }
+  .item.na .na-btn { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .suivi { margin-top: 12px; padding: 10px 12px; background: var(--bg); border-radius: 8px; font-size: 13.5px; }
+  .suivi strong { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .suivi ul { margin: 6px 0 0; padding-left: 18px; }
+  .hide-done .item.done, .hide-done .item.na { display: none; }
+
+  .notes { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+  .notes textarea { width: 100%; min-height: 70px; font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+  .notes h3 { font-size: 14px; margin: 0 0 6px; }
+
+  dialog {
+    border: none; border-radius: 12px; padding: 0; width: min(720px, 94vw);
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  }
+  dialog::backdrop { background: rgba(20, 30, 36, .45); }
+  dialog .head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  dialog .head h3 { margin: 0; font-size: 16px; }
+  dialog textarea { width: 100%; height: 55vh; border: none; padding: 16px 18px; font: 13.5px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: vertical; }
+  dialog .foot { padding: 10px 18px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+  .copied { font-size: 13px; color: var(--done); margin-right: auto; }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; padding: 12px; }
+    aside { position: static; max-height: none; }
+  }
+  @media print {
+    header.top, .disclaimer, aside, .toolbar, .na-btn, dialog { display: none !important; }
+    .layout { display: block; padding: 0; }
+    body { background: #fff; font-size: 12px; }
+    .section { break-inside: avoid; border-color: #bbb; }
+    .section.collapsed .body { display: block; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Check-list pré-thérapeutique</h1>
+  <span class="meta" id="meta"></span>
+</header>
+<div class="disclaimer">
+  Prototype : contenu à vérifier contre les RCP et les recommandations en vigueur. Aucune donnée n'est enregistrée : tout est effacé à la fermeture de la page.
+</div>
+
+<div class="layout">
+  <aside>
+    <h2>Traitements envisagés</h2>
+    <div id="liste-traitements"></div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <div class="progress">
+        <div class="bar"><span id="bar"></span></div>
+        <div class="label" id="progress-label">Aucun traitement sélectionné</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="masquer"> Masquer les items traités</label>
+      <button class="primary" id="btn-resume">Résumé dossier</button>
+      <button class="primary" id="btn-ordo">Ordonnance de bilan</button>
+      <button id="btn-print">Imprimer</button>
+      <button id="btn-reset">Nouveau patient</button>
+    </div>
+
+    <div id="sections"></div>
+
+    <div class="notes">
+      <h3>Notes libres (reprises dans le résumé)</h3>
+      <textarea id="notes" placeholder="Ex. : patient vacciné contre la grippe en octobre, IGRA déjà fait le..."></textarea>
+    </div>
+  </main>
+</div>
+
+<dialog id="dlg">
+  <div class="head"><h3 id="dlg-titre"></h3><button id="dlg-close" aria-label="Fermer">Fermer</button></div>
+  <textarea id="dlg-texte"></textarea>
+  <div class="foot"><span class="copied" id="dlg-copied"></span><button class="primary" id="dlg-copy">Copier</button></div>
+</dialog>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = window.CHECKLIST_DATA;
+  var selection = [];          // ids des traitements, dans l'ordre de sélection
+  var etat = {};               // cle item -> "done" | "na"
+  var replies = {};            // id section -> true si repliée
+
+  var traitements = {};
+  D.groupes.forEach(function (g) { g.traitements.forEach(function (t) { traitements[t.id] = t; }); });
+  var catOrdre = D.categories.map(function (c) { return c.id; });
+  var catLabel = {}; D.categories.forEach(function (c) { catLabel[c.id] = c.label; });
+
+  document.getElementById("meta").textContent = "Version " + D.version + ", contenu mis à jour en " + D.miseAJour;
+
+  function el(tag, attrs, children) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === "class") e.className = attrs[k];
+      else if (k === "text") e.textContent = attrs[k];
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+
+  /* Sections actives : socles utilisés (une seule fois) puis traitements sélectionnés. */
+  function sectionsActives() {
+    var res = [], soclesVus = {};
+    selection.forEach(function (id) {
+      var t = traitements[id];
+      if (t.socle && !soclesVus[t.socle]) {
+        soclesVus[t.socle] = true;
+        var s = D.socles[t.socle];
+        res.push({ id: "socle-" + t.socle, nom: s.nom, items: s.items, socle: true });
+      }
+    });
+    // Les socles d'abord, puis les traitements
+    selection.forEach(function (id) {
+      var t = traitements[id];
+      res.push({ id: t.id, nom: t.nom, items: t.items, suivi: t.suivi });
+    });
+    return res;
+  }
+
+  function cle(sectionId, itemId) { return sectionId + ":" + itemId; }
+
+  /* Liste des traitements (colonne de gauche) */
+  function renderListe() {
+    var box = document.getElementById("liste-traitements");
+    box.innerHTML = "";
+    D.groupes.forEach(function (g) {
+      var grp = el("div", { class: "groupe" }, [el("p", { class: "groupe-nom", text: g.nom })]);
+      g.traitements.forEach(function (t) {
+        var on = selection.indexOf(t.id) !== -1;
+        var cb = el("input", { type: "checkbox" });
+        cb.checked = on;
+        cb.addEventListener("change", function () {
+          if (cb.checked) selection.push(t.id);
+          else selection = selection.filter(function (x) { return x !== t.id; });
+          renderListe(); renderSections();
+        });
+        grp.appendChild(el("label", { class: "trt" + (on ? " on" : "") }, [cb, el("span", { text: t.nom })]));
+      });
+      box.appendChild(grp);
+    });
+  }
+
+  function compte(section) {
+    var n = 0, faits = 0;
+    section.items.forEach(function (it) {
+      n++;
+      if (etat[cle(section.id, it.id)]) faits++;
+    });
+    return { n: n, faits: faits };
+  }
+
+  function renderSections() {
+    var box = document.getElementById("sections");
+    box.innerHTML = "";
+    var secs = sectionsActives();
+    if (!secs.length) {
+      box.appendChild(el("div", { class: "empty", text: "Sélectionner un ou plusieurs traitements dans la colonne de gauche." }));
+      majProgression();
+      return;
+    }
+    secs.forEach(function (s) {
+      var c = compte(s);
+      var countEl = el("span", { class: "count" + (c.faits === c.n ? " complete" : ""), text: c.faits + " / " + c.n });
+      var head = el("header", { onclick: function () { replies[s.id] = !replies[s.id]; renderSections(); } },
+        [el("h3", { text: s.nom }), countEl]);
+      var body = el("div", { class: "body" });
+
+      catOrdre.forEach(function (catId) {
+        var items = s.items.filter(function (it) { return it.cat === catId; });
+        if (!items.length) return;
+        var cat = el("div", { class: "cat" }, [el("div", { class: "cat-label", text: catLabel[catId] })]);
+        items.forEach(function (it) { cat.appendChild(renderItem(s, it)); });
+        body.appendChild(cat);
+      });
+
+      if (s.suivi && s.suivi.length) {
+        var ul = el("ul");
+        s.suivi.forEach(function (x) { ul.appendChild(el("li", { text: x })); });
+        body.appendChild(el("div", { class: "suivi" }, [el("strong", { text: "Surveillance après initiation" }), ul]));
+      }
+
+      box.appendChild(el("section", { class: "section" + (s.socle ? " socle" : "") + (replies[s.id] ? " collapsed" : "") }, [head, body]));
+    });
+    majProgression();
+  }
+
+  function renderItem(s, it) {
+    var k = cle(s.id, it.id);
+    var st = etat[k];
+    var cb = el("input", { type: "checkbox", "aria-label": it.texte });
+    cb.checked = st === "done";
+    cb.addEventListener("change", function () {
+      if (cb.checked) etat[k] = "done"; else delete etat[k];
+      renderSections();
+    });
+    var txt = el("div", { class: "txt", onclick: function () { cb.click(); } }, [it.texte]);
+    if (it.bio && it.bio.length) txt.appendChild(el("span", { class: "tag-bio", text: "[ordonnance]" }));
+    if (it.note) txt.appendChild(el("span", { class: "note", text: it.note }));
+    var na = el("button", { class: "na-btn", title: "Non applicable", text: "N/A", onclick: function () {
+      if (etat[k] === "na") delete etat[k]; else etat[k] = "na";
+      renderSections();
+    } });
+    return el("div", { class: "item" + (it.alerte ? " alerte" : "") + (st === "done" ? " done" : "") + (st === "na" ? " na" : "") }, [cb, txt, na]);
+  }
+
+  function majProgression() {
+    var secs = sectionsActives(), n = 0, f = 0;
+    secs.forEach(function (s) { var c = compte(s); n += c.n; f += c.faits; });
+    document.getElementById("bar").style.width = n ? (100 * f / n) + "%" : "0";
+    document.getElementById("progress-label").textContent = n
+      ? f + " item(s) traité(s) sur " + n + (f === n ? " : check-list complète" : "")
+      : "Aucun traitement sélectionné";
+  }
+
+  function dateJour() {
+    var d = new Date();
+    return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear();
+  }
+
+  /* Texte pour le dossier patient */
+  function resume() {
+    var secs = sectionsActives();
+    if (!secs.length) return "Aucun traitement sélectionné.";
+    var noms = selection.map(function (id) { return traitements[id].nom; });
+    var L = ["Bilan pré-thérapeutique du " + dateJour(), "Traitement(s) envisagé(s) : " + noms.join(" ; "), ""];
+    secs.forEach(function (s) {
+      var fait = [], na = [], reste = [];
+      s.items.forEach(function (it) {
+        var st = etat[cle(s.id, it.id)];
+        (st === "done" ? fait : st === "na" ? na : reste).push(it.texte);
+      });
+      L.push(s.nom.toUpperCase());
+      if (fait.length) { L.push("  Fait :"); fait.forEach(function (x) { L.push("   - " + x); }); }
+      if (na.length) { L.push("  Non applicable :"); na.forEach(function (x) { L.push("   - " + x); }); }
+      if (reste.length) { L.push("  RESTE À FAIRE :"); reste.forEach(function (x) { L.push("   - " + x); }); }
+      L.push("");
+    });
+    var notes = document.getElementById("notes").value.trim();
+    if (notes) { L.push("NOTES"); L.push(notes); }
+    return L.join("\n");
+  }
+
+  /* Ordonnance de bilan : union dédoublonnée des examens biologiques non marqués N/A */
+  function ordonnance() {
+    var secs = sectionsActives();
+    var cles = {};
+    secs.forEach(function (s) {
+      s.items.forEach(function (it) {
+        if (!it.bio || etat[cle(s.id, it.id)] === "na") return;
+        it.bio.forEach(function (b) { cles[b] = true; });
+      });
+    });
+    var liste = Object.keys(D.bilan).filter(function (b) { return cles[b]; });
+    if (!liste.length) return "Aucun examen biologique pour la sélection actuelle.";
+    var L = ["Le " + dateJour(), "", "Faire pratiquer, si possible à jeun :", ""];
+    liste.forEach(function (b) { L.push("- " + D.bilan[b]); });
+    L.push("", "Résultats à transmettre au prescripteur.");
+    return L.join("\n");
+  }
+
+  var dlg = document.getElementById("dlg");
+  function ouvrir(titre, texte) {
+    document.getElementById("dlg-titre").textContent = titre;
+    document.getElementById("dlg-texte").value = texte;
+    document.getElementById("dlg-copied").textContent = "";
+    dlg.showModal();
+  }
+  document.getElementById("dlg-close").onclick = function () { dlg.close(); };
+  document.getElementById("dlg-copy").onclick = function () {
+    var ta = document.getElementById("dlg-texte");
+    var ok = function () { document.getElementById("dlg-copied").textContent = "Copié dans le presse-papiers"; };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(ta.value).then(ok, function () { ta.select(); document.execCommand("copy"); ok(); });
+    } else { ta.select(); document.execCommand("copy"); ok(); }
+  };
+
+  document.getElementById("btn-resume").onclick = function () { ouvrir("Résumé pour le dossier", resume()); };
+  document.getElementById("btn-ordo").onclick = function () { ouvrir("Ordonnance de bilan biologique", ordonnance()); };
+  document.getElementById("btn-print").onclick = function () { window.print(); };
+  document.getElementById("btn-reset").onclick = function () {
+    if (!confirm("Effacer la sélection et toutes les coches ?")) return;
+    selection = []; etat = {}; replies = {};
+    document.getElementById("notes").value = "";
+    renderListe(); renderSections();
+  };
+  document.getElementById("masquer").addEventListener("change", function (e) {
+    document.getElementById("sections").classList.toggle("hide-done", e.target.checked);
+  });
+
+  renderListe();
+  renderSections();
+})();
+</script>
+</body>
+</html>
