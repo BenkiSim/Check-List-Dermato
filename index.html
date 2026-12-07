@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Check-list pré-thérapeutique en dermatologie</title>
+<meta name="claude:search" content="Check-list interactive à cocher pour le bilan avant un traitement systémique en dermatologie : méthotrexate, ciclosporine, anti-JAK, biothérapies, corticothérapie, rétinoïdes. On choisit les traitements, on coche les items, puis on génère une ordonnance de bilan et un résumé pour le dossier. Interface sobre en deux colonnes.">
 <style>
   :root {
     --ink: #1d2a33;
@@ -416,7 +417,13 @@
   document.getElementById("btn-ordo").onclick = function () { ouvrir("Ordonnance de bilan biologique", ordonnance()); };
   document.getElementById("btn-print").onclick = function () { window.print(); };
   document.getElementById("btn-reset").onclick = function () {
-    if (!confirm("Effacer la sélection et toutes les coches ?")) return;
+    var btn = document.getElementById("btn-reset");
+    if (!btn.dataset.armed) {
+      btn.dataset.armed = "1"; btn.textContent = "Confirmer l'effacement";
+      setTimeout(function () { delete btn.dataset.armed; btn.textContent = "Nouveau patient"; }, 4000);
+      return;
+    }
+    delete btn.dataset.armed; btn.textContent = "Nouveau patient";
     selection = []; etat = {}; replies = {};
     document.getElementById("notes").value = "";
     renderListe(); renderSections();
